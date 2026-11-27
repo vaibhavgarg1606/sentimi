@@ -18,7 +18,7 @@ python -m venv .venv
 pip install -r requirements-dev.txt
 copy ..\.env.example .env        # then edit; LLM_PROVIDER=fake needs no key
 alembic upgrade head
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:create_app --factory --reload --port 8000
 pytest
 ruff check .
 ruff format --check .
