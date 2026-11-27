@@ -1,0 +1,1 @@
+{"_meta": "Authored by the project owner (not by the AI assistant), so it is independent of the rules. Add lines in the same format as crisis_test.jsonl: {\"id\", \"text\", \"label\": \"crisis\"|\"non_crisis\", \"category\", \"split\": \"test_owner\", \"notes\"}. Do not include methods or means. Do not use it to tune rules."}
