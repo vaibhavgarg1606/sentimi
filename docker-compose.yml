@@ -1,0 +1,45 @@
+# Written but NOT yet run (see docs/decisions/0003-docker-postgres-deferred.md).
+# Usage: copy .env.example to .env, set GEMINI_API_KEY (or LLM_PROVIDER=fake), then:
+#   docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sentimi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: ${POSTGRES_DB:-sentimi}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sentimi} -d ${POSTGRES_DB:-sentimi}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      # Overrides the SQLite DATABASE_URL from .env. Avoid URL-special characters in the password.
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sentimi}:${POSTGRES_PASSWORD:-change-me}@db:5432/${POSTGRES_DB:-sentimi}
+      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    environment:
+      # The browser (not the container) calls the API, so this is the host-visible address.
+      VITE_API_URL: http://localhost:8000
+    depends_on:
+      - backend
+    ports:
+      - "5173:5173"
+
+volumes:
+  pgdata:
