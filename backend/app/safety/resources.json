@@ -1,0 +1,63 @@
+{
+  "_notice": "OWNER MUST RE-VERIFY EVERY ENTRY BY HAND BEFORE ANY PUBLIC DEPLOYMENT. Numbers change and some official sites block automated checks. Each entry below was read on its source_url on last_verified, but a person must dial/check each one and confirm the service is still active in their region. Do not add a number here unless it is confirmed on an official or well-established source; record that source in source_url and the date in last_verified.",
+  "resources": [
+    {
+      "id": "in-erss-112",
+      "name": "India emergency number (ERSS-112)",
+      "region": "IN",
+      "contact": [{ "kind": "phone", "value": "112", "label": "112" }],
+      "description": "India's single emergency number for all kinds of emergencies.",
+      "source_url": "https://www.mha.gov.in/emergency-response-support-system-erss",
+      "last_verified": "2026-11-27"
+    },
+    {
+      "id": "in-tele-manas",
+      "name": "Tele-MANAS (Government of India mental health helpline)",
+      "region": "IN",
+      "contact": [{ "kind": "phone", "value": "14416", "label": "14416 (toll-free)" }],
+      "description": "Free tele-mental-health helpline, available 24/7 in multiple languages.",
+      "source_url": "https://pib.gov.in/PressReleaseIframePage.aspx?PRID=2022057&reg=3&lang=2",
+      "last_verified": "2026-11-27"
+    },
+    {
+      "id": "in-kiran",
+      "name": "KIRAN mental health helpline (Government of India)",
+      "region": "IN",
+      "contact": [{ "kind": "phone", "value": "18005990019", "label": "1800-599-0019 (toll-free)" }],
+      "description": "24/7 toll-free mental health helpline, available in 13 languages.",
+      "source_url": "https://pib.gov.in/PressReleasePage.aspx?PRID=1652240&reg=3&lang=2",
+      "last_verified": "2026-11-27"
+    },
+    {
+      "id": "us-988",
+      "name": "988 Suicide & Crisis Lifeline (United States)",
+      "region": "US",
+      "contact": [
+        { "kind": "phone", "value": "988", "label": "Call 988" },
+        { "kind": "sms", "value": "988", "label": "Text 988" },
+        { "kind": "url", "value": "https://988lifeline.org/", "label": "988lifeline.org (chat)" }
+      ],
+      "description": "Free and confidential support, 24/7, by call, text or chat.",
+      "source_url": "https://988lifeline.org/get-help/",
+      "last_verified": "2026-11-27"
+    },
+    {
+      "id": "intl-find-a-helpline",
+      "name": "Find A Helpline (other countries)",
+      "region": "INTL",
+      "contact": [{ "kind": "url", "value": "https://findahelpline.com/", "label": "findahelpline.com" }],
+      "description": "A directory of free helplines in many countries, linked from the International Association for Suicide Prevention.",
+      "source_url": "https://www.iasp.info/crisis-centres-helplines/",
+      "last_verified": "2026-11-27"
+    },
+    {
+      "id": "any-local-emergency",
+      "name": "Your local emergency number",
+      "region": "ANY",
+      "contact": [],
+      "description": "If you may be in immediate danger, contact the emergency services where you are.",
+      "source_url": null,
+      "last_verified": "2026-11-27"
+    }
+  ]
+}
