@@ -1,120 +1,68 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
-.pnp.js
-
-# testing
-/coverage
-
-# production
-/build
-
-# custom
+# Secrets and local config
 .env
+.env.*
+!.env.example
+secrets.json
 
-# misc
-.DS_Store
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
 npm-debug.log*
 yarn-debug.log*
-yarn-error.log*
-
-# JupyterNotebooks
-.ipynb_checkpoints
-*/.ipynb_checkpoints/*
-
-# IPython
-profile_default/
-ipython_config.py
-
-# Jupyter Notebook outputs
-*.ipynb_output/
-*.ipynb_output/*
 
 # Python
 __pycache__/
 *.py[cod]
-*.pyo
-*.pyd
-*.so
-*.egg
-*.egg-info/
-dist/
-.Python
-develop-eggs/
-build/
-eggs/
-.eggs/
-
-# Python virtual env
-venv/
 .venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
 
-### Dependecies ###
-# pyenv
-.python-version
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
 
-# pipenv
-Pipfile.lock
+# Model weights and checkpoints
+*.safetensors
+*.bin
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.h5
+ml/**/checkpoints/
+legacy/model/distilbert-emotion/
+legacy/model/upload_model.py
 
-#poetry
-poetry.lock
+# Jupyter
+.ipynb_checkpoints/
 
-# Log files
+# Logs
 *.log
 logs/
 
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
-
-# Environment files
-.env
-.env.local
-.env.development
-.env.production
-secrets.json
-env/
-ENV/
-env.bak/
-
-# VisualStudioCode
+# Editors / OS
 .vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
-!.vscode/*.code-snippets
-.history/
-*.vsix
-.history
-.ionide
 .idea/
-.DS_Store
+.history/
 *.swp
 *.swo
-
-# Windows
+.DS_Store
 Thumbs.db
-Thumbs.db:encryptable
 ehthumbs.db
-ehthumbs_vista.db
-*.stackdump
-[Dd]esktop.ini
-$RECYCLE.BIN/
-*.cab
-*.msi
-*.msix
-*.msm
-*.msp
-*.lnk
-
-# Model
-model/distilbert-emotion
-model/upload_model.py
+Desktop.ini

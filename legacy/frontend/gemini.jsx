@@ -1,7 +1,9 @@
 // api/gemini.js
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-const API_KEY = process.env.REACT_APP_API_KEY; // replace with your real key
+// REMOVED: the API key was read in the browser (process.env.REACT_APP_...), which exposes it
+// in the shipped JS bundle. The key is now read only by the backend (backend/app/config.py).
+const API_KEY = undefined;
 const genAI = new GoogleGenerativeAI(API_KEY);
 
 
