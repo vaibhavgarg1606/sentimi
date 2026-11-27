@@ -78,7 +78,9 @@ function Chatbot() {
                 avatar={msg.role === "user" ? user : chatbot}
               />
             ))}
-            {error && <ChatError message={error.message} onRetry={error.retryText ? retry : undefined} />}
+            {error && (
+              <ChatError message={error.message} onRetry={error.retry ? retry : undefined} />
+            )}
           </div>
 
           <div className="pt-4 bg-white">

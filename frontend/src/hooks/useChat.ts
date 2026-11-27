@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, fetchHistory, streamChat } from "../api/chatClient";
+import { uuidv4 } from "../lib/uuid";
 
 export interface ChatMessageModel {
   /** Client-side unique id; tokens are appended to the right message by this id. */
@@ -10,8 +11,8 @@ export interface ChatMessageModel {
 
 export interface ChatError {
   message: string;
-  /** The text to resend when the user clicks Retry; null when there is nothing to retry. */
-  retryText: string | null;
+  /** What to resend when the user clicks Retry; null when there is nothing to retry. */
+  retry: { text: string; clientMessageId: string } | null;
 }
 
 // Only the session id is stored in the browser; the conversation itself lives on the server.
@@ -64,7 +65,7 @@ export function useChat() {
           sessionIdRef.current = null;
           writeStoredSession(null);
         } else {
-          setError({ message: "Could not load your previous conversation.", retryText: null });
+          setError({ message: "Could not load your previous conversation.", retry: null });
         }
       });
     return () => {
@@ -74,12 +75,15 @@ export function useChat() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const send = useCallback(async (text: string, isRetry = false) => {
+  // A retry reuses the original clientMessageId so the server does not store the message twice.
+  const send = useCallback(async (text: string, retryId?: string) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setIsStreaming(true);
     setError(null);
 
+    const clientMessageId = retryId ?? uuidv4();
+    const isRetry = retryId !== undefined;
     const assistantId = newId();
     setMessages((prev) => [
       ...prev,
@@ -94,7 +98,7 @@ export function useChat() {
 
     try {
       for await (const event of streamChat(
-        { sessionId: sessionIdRef.current, message: text },
+        { sessionId: sessionIdRef.current, message: text, clientMessageId },
         controller.signal,
       )) {
         if (event.type === "meta") {
@@ -126,12 +130,12 @@ export function useChat() {
     if (failure) {
       // An error is shown as an error, never as an assistant message: drop the placeholder.
       setMessages((prev) => prev.filter((m) => m.id !== assistantId));
-      setError({ message: failure, retryText: text });
+      setError({ message: failure, retry: { text, clientMessageId } });
     }
   }, []);
 
   const retry = useCallback(() => {
-    if (error?.retryText) void send(error.retryText, true);
+    if (error?.retry) void send(error.retry.text, error.retry.clientMessageId);
   }, [error, send]);
 
   return { messages, isStreaming, error, send, retry };

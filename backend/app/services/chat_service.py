@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models import ChatSession, Message
@@ -45,10 +46,17 @@ class ChatService:
         self._llm = llm
         self._history_limit = history_limit
 
-    async def prepare(self, session_id: uuid.UUID | None, text: str) -> PreparedChat:
+    async def prepare(
+        self,
+        session_id: uuid.UUID | None,
+        text: str,
+        client_message_id: uuid.UUID | None = None,
+    ) -> PreparedChat:
         """Resolve/create the session, save the user message, load recent history.
 
         Runs before any bytes are streamed, so an unknown session is a normal HTTP 404.
+        If `client_message_id` was already stored for this session (a retry), that message is
+        reused and nothing new is inserted.
         """
         async with self._sessionmaker() as db:
             if session_id is None:
@@ -59,9 +67,23 @@ class ChatService:
             elif await db.get(ChatSession, session_id) is None:
                 raise SessionNotFoundError(str(session_id))
 
-            user_message = Message(session_id=session_id, sender="user", content=text)
-            db.add(user_message)
-            await db.commit()
+            user_message = await self._find_by_client_id(db, session_id, client_message_id)
+            if user_message is None:
+                user_message = Message(
+                    session_id=session_id,
+                    sender="user",
+                    content=text,
+                    client_message_id=client_message_id,
+                )
+                db.add(user_message)
+                try:
+                    await db.commit()
+                except IntegrityError:
+                    # Two requests with the same id raced; the other one won. Use its row.
+                    await db.rollback()
+                    user_message = await self._find_by_client_id(db, session_id, client_message_id)
+                    if user_message is None:
+                        raise
 
             # Newest N messages (which include the one just saved), restored to chronological order.
             rows = await db.scalars(
@@ -77,6 +99,19 @@ class ChatService:
             ChatTurn("user" if m.sender == "user" else "assistant", m.content) for m in history
         ]
         return PreparedChat(session_id, user_message.id, turns)
+
+    @staticmethod
+    async def _find_by_client_id(
+        db: AsyncSession, session_id: uuid.UUID, client_message_id: uuid.UUID | None
+    ) -> Message | None:
+        if client_message_id is None:
+            return None
+        return await db.scalar(
+            select(Message).where(
+                Message.session_id == session_id,
+                Message.client_message_id == client_message_id,
+            )
+        )
 
     async def stream_reply(self, prepared: PreparedChat) -> AsyncIterator[SSEPayload]:
         """Yield meta, token..., then done - or an error event. Errors are never assistant text."""

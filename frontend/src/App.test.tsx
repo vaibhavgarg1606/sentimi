@@ -6,6 +6,7 @@ import App from "./App";
 import { DISCLAIMER_TEXT } from "./components/Disclaimer";
 
 const encoder = new TextEncoder();
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 const frame = (event: string, data: object) =>
   `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -82,7 +83,11 @@ describe("chat page", () => {
     expect(screen.getByText("I feel low")).toBeInTheDocument();
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toMatch(/\/api\/chat$/);
-    expect(JSON.parse(init.body)).toEqual({ session_id: null, message: "I feel low" });
+    expect(JSON.parse(init.body)).toEqual({
+      session_id: null,
+      client_message_id: expect.stringMatching(UUID_RE),
+      message: "I feel low",
+    });
     expect(localStorage.getItem("sentimi.sessionId")).toBe("sess-1");
   });
 
@@ -133,6 +138,28 @@ describe("chat page", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     // Retry resends the same text without adding a second user bubble.
     expect(screen.getAllByText("hello")).toHaveLength(1);
+    // ...and reuses the same client_message_id so the server does not store it twice.
+    const ids = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).client_message_id);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toMatch(UUID_RE);
+    expect(ids[1]).toBe(ids[0]);
+  });
+
+  it("uses a new client_message_id for each new message", async () => {
+    fetchMock
+      .mockResolvedValueOnce(sseResponse([META, frame("token", { text: "One" }), DONE]))
+      .mockResolvedValueOnce(sseResponse([META, frame("token", { text: "Two" }), DONE]));
+    const user = userEvent.setup();
+    renderChat();
+
+    for (const text of ["first", "second"]) {
+      await user.type(screen.getByLabelText("Message"), text);
+      await user.click(screen.getByRole("button", { name: "Send" }));
+      await waitFor(() => expect(screen.getByLabelText("Message")).toBeEnabled());
+    }
+
+    const ids = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).client_message_id);
+    expect(new Set(ids).size).toBe(2);
   });
 
   it("shows an error state when the server is unreachable", async () => {

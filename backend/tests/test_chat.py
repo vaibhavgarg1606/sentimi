@@ -1,3 +1,5 @@
+import uuid
+
 import httpx
 import pytest
 
@@ -138,3 +140,74 @@ async def test_empty_llm_reply_is_an_error_not_an_empty_assistant_message(client
 
     assert events[-1][0] == "error"
     assert [m["sender"] for m in await _history(client, events[0][1]["session_id"])] == ["user"]
+
+
+async def test_retry_with_same_client_message_id_does_not_duplicate_user_message(client, llm):
+    cid = str(uuid.uuid4())
+    llm.fail_after_chunks = 0
+    first = parse_sse(
+        (await client.post("/api/chat", json={"message": "hello", "client_message_id": cid})).text
+    )
+    session_id = first[0][1]["session_id"]
+    assert first[-1][0] == "error"
+
+    llm.fail_after_chunks = None
+    second = parse_sse(
+        (
+            await client.post(
+                "/api/chat",
+                json={"session_id": session_id, "message": "hello", "client_message_id": cid},
+            )
+        ).text
+    )
+
+    assert second[-1][0] == "done"
+    assert second[0][1]["message_id"] == first[0][1]["message_id"]
+    history = await _history(client, session_id)
+    assert [(m["sender"], m["content"]) for m in history] == [
+        ("user", "hello"),
+        ("assistant", llm.reply),
+    ]
+    # The retried LLM call still sees the user message exactly once.
+    assert [t.content for t in llm.calls[-1] if t.role == "user"] == ["hello"]
+
+
+async def test_different_client_message_ids_are_stored_separately(client):
+    first = parse_sse(
+        (
+            await client.post(
+                "/api/chat", json={"message": "same", "client_message_id": str(uuid.uuid4())}
+            )
+        ).text
+    )
+    session_id = first[0][1]["session_id"]
+    await client.post(
+        "/api/chat",
+        json={
+            "session_id": session_id,
+            "message": "same",
+            "client_message_id": str(uuid.uuid4()),
+        },
+    )
+
+    history = await _history(client, session_id)
+    assert [m["sender"] for m in history].count("user") == 2
+
+
+async def test_client_message_id_is_scoped_to_its_session(client):
+    cid = str(uuid.uuid4())
+    a = parse_sse(
+        (await client.post("/api/chat", json={"message": "a", "client_message_id": cid})).text
+    )
+    b = parse_sse(
+        (await client.post("/api/chat", json={"message": "b", "client_message_id": cid})).text
+    )
+
+    assert a[0][1]["session_id"] != b[0][1]["session_id"]
+    assert (await _history(client, b[0][1]["session_id"]))[0]["content"] == "b"
+
+
+async def test_invalid_client_message_id_is_rejected(client):
+    response = await client.post("/api/chat", json={"message": "hi", "client_message_id": "nope"})
+
+    assert response.status_code == 422

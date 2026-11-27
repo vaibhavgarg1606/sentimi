@@ -17,6 +17,8 @@ MessageText = Annotated[
 
 class ChatRequest(BaseModel):
     session_id: uuid.UUID | None = None
+    # Idempotency key for the user message; see Message.client_message_id.
+    client_message_id: uuid.UUID | None = None
     message: MessageText
 
 

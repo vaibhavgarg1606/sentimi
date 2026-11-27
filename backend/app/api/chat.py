@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api", tags=["chat"])
 async def chat(body: ChatRequest, request: Request) -> StreamingResponse:
     service: ChatService = request.app.state.chat_service
     try:
-        prepared = await service.prepare(body.session_id, body.message)
+        prepared = await service.prepare(body.session_id, body.message, body.client_message_id)
     except SessionNotFoundError:
         raise HTTPException(status_code=404, detail="Session not found") from None
 

@@ -28,7 +28,7 @@ export class ApiError extends Error {
 
 /** POST /api/chat and yield typed events as they arrive. Throws ApiError on transport problems. */
 export async function* streamChat(
-  params: { sessionId: string | null; message: string },
+  params: { sessionId: string | null; message: string; clientMessageId: string },
   signal?: AbortSignal,
 ): AsyncGenerator<ChatEvent> {
   let response: Response;
@@ -36,7 +36,11 @@ export async function* streamChat(
     response = await fetch(`${API_URL}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: params.sessionId, message: params.message }),
+      body: JSON.stringify({
+        session_id: params.sessionId,
+        client_message_id: params.clientMessageId,
+        message: params.message,
+      }),
       signal,
     });
   } catch (err) {
